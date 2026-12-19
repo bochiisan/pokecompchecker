@@ -713,6 +713,11 @@
                 padding: 20px 10px 10px;
                 border-top: 1px solid #dee2e6;
             }
+
+            /* 広告が実際に表示されたときだけフッターの下余白を広げる */
+            body.has-ad-down footer {
+                padding-bottom: calc(85px + env(safe-area-inset-bottom));
+            }
             
             /* フッターのナビの枠組み */
             .footer-navicontainer {
@@ -815,32 +820,88 @@
                 padding: 5px;
             }
 
+            /* ページ内広告コンテナ（未表示時は余白ゼロ） */
             .ad-container {
-                text-align: center; /* 広告を中央寄せにする */
-                margin: 30px 0 0;     /* 誤タップ防止のため、上下に十分な余白を取る */
+                display: flex;
+                justify-content: center;
+                margin: 0;
             }
 
-            .ad-sp {
-                display: block;     /* スマホ用は表示 */
+            /* 広告が読み込まれたときだけ上の余白を取る */
+            .ad-container.is-loaded {
+                margin: 30px 0 0;
             }
 
-            .ad-pc {
-                display: none;      /* PC用は隠す */
-            }
-
-            .ad-center {
-                max-width: 300px;
+            /* 画面下部追従広告エリア（バナー幅に合わせて中央にコンパクト配置） */
+            .ad-down {
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
                 margin: 0 auto;
+                width: fit-content;
+                max-width: 100%;
+                box-sizing: border-box; /* ★追加 */
+                padding: 0;
+                background: transparent;
+                z-index: 99999;
+                text-align: center;
+                transform: translate3d(0, 0, 0);
+                pointer-events: none;
+                transition: opacity 0.15s ease;
             }
 
-            .adsp-down {
-                max-width: 320px;
-                margin: 0 auto;
+            .ad-down.is-loaded {
+                padding: 6px 0 calc(6px + env(safe-area-inset-bottom)); /* ★スマホでは左右余白0にして320pxを確実に収める */
+                background: rgba(0, 0, 0, 0.75);
+                border-radius: 10px 10px 0 0;
+                pointer-events: auto;
             }
 
-            .adpc-down {
-                max-width: 728px;
-                margin: 0 auto;
+            @media screen and (min-width: 768px) {
+                .ad-down.is-loaded {
+                    padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); /* ★PCだけ左右にゆとりを持たせる */
+                }
+            }
+
+            /* 【追加】なぞり操作中はすべての広告のクリック・iframe干渉を無効化 */
+            body.is-dragging-cards .ad-side,
+            body.is-dragging-cards .ad-container,
+            body.is-dragging-cards .ad-down {
+                pointer-events: none !important;
+            }
+
+            /* 【追加】実際になぞって動かしている最中は追従広告を透過させ、裏のカードを操作可能にする */
+            body.is-swiping-cards .ad-down.is-loaded {
+                opacity: 0.15;
+            }
+
+            /* 初期状態の高さは 0 にしておく（min-height を書かない） */
+            #ad-down-slot {
+                display: flex;
+                justify-content: center;
+                align-items: center;
+            }
+
+            /* 閉じるボタン（初期状態は非表示） */
+            .ad-down-close {
+                display: none;
+                position: absolute;
+                bottom: 100%;
+                right: 8px;
+                background: rgba(0, 0, 0, 0.75);
+                color: #fff;
+                border: none;
+                border-radius: 6px 6px 0 0;
+                padding: 4px 10px;
+                font-size: 11px;
+                line-height: 1.2;
+                cursor: pointer;
+            }
+
+            /* 広告が読み込まれたときだけ閉じるボタンを表示 */
+            .ad-down.is-loaded .ad-down-close {
+                display: block;
             }
 
             .main-layout {
@@ -884,15 +945,6 @@
                 }
                 .ad-right {
                     right: 20px; /* 上から20pxの位置で固定 */
-                }
-            }
-
-            @media screen and (min-width: 768px) {
-                .ad-sp {
-                    display: none;    /* スマホ用を隠す */
-                }
-                .ad-pc {
-                    display: block;   /* PC用を表示 */
                 }
             }
 
@@ -1416,44 +1468,23 @@
             <div class="main-layout">
             
                 <!-- 左側の広告枠（160x600） -->
-                <aside class="ad-side ad-left">
-                    <div id="im-442d5be4aa134c39a697ac50973e4f9d">
-                        <script async src="https://imp-adedge.i-mobile.co.jp/script/v1/spot.js?20220104"></script>
-                        <script>(window.adsbyimobile=window.adsbyimobile||[]).push({pid:85177,mid:594675,asid:1940314,type:"banner",display:"inline",elementid:"im-442d5be4aa134c39a697ac50973e4f9d"})</script>
-                    </div>
-                </aside>
-                
+                <aside class="ad-side ad-left" id="ad-left-slot"></aside>
+
                 <div class="content-center">
                 <!-- pokemonゾーン -->
                     <div class="grid" id="pokedex"></div>
                 </div>
 
                 <!-- 右側の広告枠（160x600） -->
-                <aside class="ad-side ad-right">
-                    <div id="im-c0270a583bb54891b8c24f06eedde718">
-                        <script async src="https://imp-adedge.i-mobile.co.jp/script/v1/spot.js?20220104"></script>
-                        <script>(window.adsbyimobile=window.adsbyimobile||[]).push({pid:85177,mid:594675,asid:1940313,type:"banner",display:"inline",elementid:"im-c0270a583bb54891b8c24f06eedde718"})</script>
-                    </div>
-                </aside>
+                <aside class="ad-side ad-right" id="ad-right-slot"></aside>
 
             </div>
 
-            <div class="ad-container">
-                <!-- スマホ用タグ（320×50） -->
-                <div class="ad-sp ad-center">
-                    <div id="im-3cc72005d324424a93f694b605dc4d11">
-                        <script async src="https://imp-adedge.i-mobile.co.jp/script/v1/spot.js?20220104"></script>
-                        <script>(window.adsbyimobile=window.adsbyimobile||[]).push({pid:85177,mid:594676,asid:1940035,type:"banner",display:"inline",elementid:"im-3cc72005d324424a93f694b605dc4d11"})</script>
-                    </div>
-                </div>
-                <!-- PC用タグ（728×90） -->
-                <div class="ad-pc ad-center">
-                    <div id="im-6ca8a76892624fcd80b209881d9c75c6">
-                        <script async src="https://imp-adedge.i-mobile.co.jp/script/v1/spot.js?20220104"></script>
-                        <script>(window.adsbyimobile=window.adsbyimobile||[]).push({pid:85177,mid:594675,asid:1940040,type:"banner",display:"inline",elementid:"im-6ca8a76892624fcd80b209881d9c75c6"})</script>
-                    </div>
-                </div>
+            <div class="ad-container" id="ad-mid-container">
+                <div id="ad-mid-slot"></div>
             </div>
+
+
 
             <!-- 説明ゾーン -->
             <div class="info-section">
@@ -1555,7 +1586,9 @@
                     </div>
                     <h2>更新情報</h2>
                     <details class="accordion">
-                        <summary><span class="update-tag">最終更新:2026/11/27</span></summary>
+                        <summary><span class="update-tag">最終更新:2026/12/19</span></summary>
+                        <div class="update-tag"><span class="update-date">2026/12/19:</span>
+                        <span class="update-content">全国図鑑 (Pokémon GO)にヨワシ、メガユキメノコとその色違い、タイプ：ヌル系統とその色違い、タンドン系統の色違い、タタッコ系統の色違い、シャリタツ系統の色違い、キュワワーの色違いを追加。</span></div>
                         <div class="update-tag"><span class="update-date">2026/11/27:</span>
                         <span class="update-content">全国図鑑 (Pokémon GO)にナマコブシとその色違いを追加。</span></div>
                         <div class="update-tag"><span class="update-date">2026/11/21:</span>
@@ -1628,21 +1661,8 @@
                 </div>
             </div>
                         
-            <div class="ad-container">
-                <!-- スマホ用タグ（320×50） -->
-                <div class="ad-sp adsp-down">
-                    <div id="im-1bfdaeac00c649df87d8f02996a48ea1">
-                        <script defer src="https://imp-adedge.i-mobile.co.jp/script/v1/spot.js?20220104"></script>
-                        <script>(window.adsbyimobile=window.adsbyimobile||[]).push({pid:85177,mid:594676,asid:1937909,type:"banner",display:"inline",elementid:"im-1bfdaeac00c649df87d8f02996a48ea1"})</script>
-                    </div>
-                </div>
-                <!-- PC用タグ（728×90） -->
-                <div class="ad-pc adpc-down">
-                    <div id="im-9d8192e3fb00483d9c26ff4d97baa965">
-                        <script defer src="https://imp-adedge.i-mobile.co.jp/script/v1/spot.js?20220104"></script>
-                        <script>(window.adsbyimobile=window.adsbyimobile||[]).push({pid:85177,mid:594675,asid:1937908,type:"banner",display:"inline",elementid:"im-9d8192e3fb00483d9c26ff4d97baa965"})</script>
-                    </div>
-                </div>
+            <div class="ad-container" id="ad-bottom-container">
+                <div id="ad-bottom-slot"></div>
             </div>
         </main>
         <footer>
@@ -2274,9 +2294,11 @@
 
 
                     // ① なぞり（2枚目以降、または1枚目を動かした時）
+                    // 1. card.onmouseenter 内（PCでなぞって他のカードに入った時）
                     card.onmouseenter = () => {
                         if (isDragging) {
                             hasMoved = true;
+                            document.body.classList.add('is-swiping-cards'); // ★追加
                             processDragAction(p.id, card);
                         }
                     };
@@ -2577,6 +2599,11 @@
             let isBlockingClick = false; // 'caught', 'shiny' のいずれか
 
 
+            // 2. mouseup と startDrag まわり（PCドラッグの開始・終了・保険）
+            function clearDragClasses() {
+                document.body.classList.remove('is-dragging-cards', 'is-swiping-cards');
+            }
+
             document.addEventListener('mouseup', () => {
                 const wasDragging = isDragging;
                 const wasMoved = hasMoved;
@@ -2585,6 +2612,7 @@
                 hasMoved = false;
                 dragMode = null;
                 targetType = null;
+                clearDragClasses(); // ★追加
 
                 if (wasDragging && wasMoved) {
                     isBlockingClick = true;
@@ -2595,6 +2623,28 @@
                     }, 300);
                 }
             });
+
+            // ウィンドウ外でマウスを離したときの保険
+            window.addEventListener('blur', () => {
+                isDragging = false;
+                hasMoved = false;
+                dragMode = null;
+                targetType = null;
+                clearDragClasses();
+            });
+
+            function startDrag(pId, type, cardElement) {
+                isDragging = true;
+                hasMoved = false; // まだ動いていない
+                targetType = type;
+                document.body.classList.add('is-dragging-cards'); // ★追加（iframeへのイベント吸われ防止）
+
+                let list = (type === 'shiny') ? shinyList  : caughtList;
+                const isIncluded = list.some(id => String(id) === String(pId));
+                
+                // モードだけ決めておく
+                dragMode = isIncluded ? 'remove' : 'add';
+            }
             // 共通のなぞり処理関数
             function processDragAction(pId, cardElement) {
                 let list, storageKey, activeClass, targetElement;
@@ -2628,18 +2678,6 @@
                 localStorage.setItem(storageKey, JSON.stringify(targetType === 'shiny' ? shinyList : caughtList));
             }
             
-            function startDrag(pId, type, cardElement) {
-                isDragging = true;
-                hasMoved = false; // まだ動いていない
-                targetType = type;
-            
-                let list = (type === 'shiny') ? shinyList  : caughtList;
-                const isIncluded = list.some(id => String(id) === String(pId));
-                
-                // モードだけ決めておく
-                dragMode = isIncluded ? 'remove' : 'add';
-            }
-            
             let isTouching = false;
             let startTouchX, startTouchY; // タップか移動かを判定するため
             // スマホ：指が触れた（開始）
@@ -2667,21 +2705,22 @@
                 }
             }, { passive: true });
             
-            // スマホ：指が動いた（なぞり中）
+            // 3. スマホ：touchmove / touchend / touchcancel 内
             document.addEventListener('touchmove', (e) => {
                 if (!isTouching) return;
-            
+
                 const touch = e.touches[0];
                 const dx = Math.abs(touch.clientX - startTouchX);
                 const dy = Math.abs(touch.clientY - startTouchY);
-            
+
                 // 5px以上動いたら「なぞり（ドラッグ）」と確定
                 if (dx > 5 || dy > 5) {
                     hasMoved = true;
+                    document.body.classList.add('is-dragging-cards', 'is-swiping-cards'); // ★追加
                     
                     // なぞり中はスクロールを完全に止める（これで全解除暴発を防ぐ）
                     if (e.cancelable) e.preventDefault();
-            
+
                     const target = document.elementFromPoint(touch.clientX, touch.clientY);
                     const card = target ? target.closest('.pokemon') : null;
                     if (card) {
@@ -2690,8 +2729,8 @@
                     }
                 }
             }, { passive: false });
-            
-            
+
+
             document.addEventListener('touchend', () => {
                 const wasDragging = isTouching && hasMoved;
 
@@ -2699,6 +2738,7 @@
                 hasMoved = false;
                 dragMode = null;
                 targetType = null;
+                clearDragClasses(); // ★追加
 
                 if (wasDragging) {
                     isBlockingClick = true;
@@ -2720,6 +2760,7 @@
                 dragMode = null;
                 targetType = null;
                 isBlockingClick = false;
+                clearDragClasses(); // ★追加
             }, { passive: true });
             
             
@@ -2881,5 +2922,143 @@
             <div style="height: 5px;"></div> <!-- ボタン間の隙間 -->
             <button onclick="window.scrollTo({top: document.body.scrollHeight, behavior: 'smooth'})" title="一番下へ">▼</button>
         </div>
+        
+        <!-- 画面下部追従広告 -->
+        <div class="ad-down" id="ad-down">
+            <button type="button" class="ad-down-close" id="ad-down-close" aria-label="広告を閉じる">× 閉じる</button>
+            <div id="ad-down-slot"></div>
+        </div>
+
+        <!-- ページ内で spot.js を1回だけ読み込む -->
+        <script async src="https://imp-adedge.i-mobile.co.jp/script/v1/spot.js?20220104"></script>
+        <script>
+        (function() {
+            // 画面幅による環境判定
+            const isPC = window.matchMedia('(min-width: 768px)').matches;
+            const isWideDesktop = window.matchMedia('(min-width: 1490px)').matches;
+
+            /**
+             * 広告枠を生成・リクエストし、実際に描画されたか(高さ20px以上)を監視する共通関数
+             */
+            function mountAd(slotElement, adConfig, onLoadSuccess, onLoadFail) {
+                if (!slotElement || !adConfig) return;
+
+                const targetDiv = document.createElement('div');
+                targetDiv.id = adConfig.elementid;
+                slotElement.appendChild(targetDiv);
+
+                let settled = false;
+                let observer = null;
+                let timeoutId = null;
+
+                const succeed = () => {
+                    if (settled) return;
+                    settled = true;
+                    if (observer) observer.disconnect();
+                    if (timeoutId) clearTimeout(timeoutId);
+                    if (onLoadSuccess) onLoadSuccess();
+                };
+
+                const fail = () => {
+                    if (settled) return;
+                    settled = true;
+                    if (observer) observer.disconnect();
+                    if (timeoutId) clearTimeout(timeoutId);
+                    if (onLoadFail) onLoadFail();
+                };
+
+                if (typeof ResizeObserver !== 'undefined') {
+                    observer = new ResizeObserver((entries) => {
+                        for (const entry of entries) {
+                            if (entry.contentRect.height >= 20) {
+                                succeed();
+                                break;
+                            }
+                        }
+                    });
+                    observer.observe(targetDiv);
+                } else {
+                    const fallbackCheck = setInterval(() => {
+                        if (targetDiv.offsetHeight >= 20) {
+                            clearInterval(fallbackCheck);
+                            succeed();
+                        }
+                    }, 300);
+                    setTimeout(() => clearInterval(fallbackCheck), 10000);
+                }
+
+                timeoutId = setTimeout(fail, 10000);
+                (window.adsbyimobile = window.adsbyimobile || []).push(adConfig);
+            }
+
+            // 1. 左右のサイド広告（画面幅1490px以上のときだけ読み込む）
+            if (isWideDesktop) {
+                const leftSlot = document.getElementById('ad-left-slot');
+                mountAd(
+                    leftSlot,
+                    { pid: 85177, mid: 594675, asid: 1940314, type: "banner", display: "inline", elementid: "im-d8cb60866d034bb1b66bd8b7a18e1245" },
+                    null,
+                    () => { if (leftSlot) leftSlot.style.display = 'none'; }
+                );
+
+                const rightSlot = document.getElementById('ad-right-slot');
+                mountAd(
+                    rightSlot,
+                    { pid: 85177, mid: 594675, asid: 1940313, type: "banner", display: "inline", elementid: "im-ba62e79f14c648c1844516468eb09615" },
+                    null,
+                    () => { if (rightSlot) rightSlot.style.display = 'none'; }
+                );
+            }
+
+            // 2. 説明ゾーン上の広告（300×250）
+            const midContainer = document.getElementById('ad-mid-container');
+            mountAd(
+                document.getElementById('ad-mid-slot'),
+                isPC
+                    ? { pid: 85177, mid: 594675, asid: 1940040, type: "banner", display: "inline", elementid: "im-79a10aa9fb634265805b0e88971fb5ee" }
+                    : { pid: 85177, mid: 594676, asid: 1940035, type: "banner", display: "inline", elementid: "im-eda1e3d7ac924db5bfe3776230464e9b" },
+                () => { if (midContainer) midContainer.classList.add('is-loaded'); },
+                () => { if (midContainer) midContainer.style.display = 'none'; }
+            );
+
+            // 3. フッター上の広告（PC: 728×90 / スマホ: 320×50）
+            const bottomContainer = document.getElementById('ad-bottom-container');
+            mountAd(
+                document.getElementById('ad-bottom-slot'),
+                isPC
+                    ? { pid: 85177, mid: 594675, asid: 1937908, type: "banner", display: "inline", elementid: "im-5b342f62a750432b8bb25cc1d6a1201e" }
+                    : { pid: 85177, mid: 594676, asid: 1937909, type: "banner", display: "inline", elementid: "im-bd6e68f132d44347b216c92f368df762" },
+                () => { if (bottomContainer) bottomContainer.classList.add('is-loaded'); },
+                () => { if (bottomContainer) bottomContainer.style.display = 'none'; }
+            );
+
+            // 4. 画面下部追従広告（PC: 468×60 / スマホ: 320×50）
+            const adDown = document.getElementById('ad-down');
+            const closeBtn = document.getElementById('ad-down-close');
+            const hideAdBar = () => {
+                if (!adDown) return;
+                adDown.style.display = 'none';
+                adDown.classList.remove('is-loaded');
+                document.body.classList.remove('has-ad-down');
+            };
+
+            if (closeBtn) {
+                closeBtn.addEventListener('click', hideAdBar);
+            }
+
+            mountAd(
+                document.getElementById('ad-down-slot'),
+                isPC
+                    ? { pid: 85177, mid: 594675, asid: 1958396, type: "banner", display: "inline", elementid: "im-b7bab080207d452484d158b97a59faea" }
+                    : { pid: 85177, mid: 594676, asid: 1958395, type: "banner", display: "inline", elementid: "im-32808b21d0314c72a91411ee4a06a5b4" },
+                () => {
+                    if (!adDown) return;
+                    adDown.classList.add('is-loaded');
+                    document.body.classList.add('has-ad-down');
+                },
+                hideAdBar
+            );
+        })();
+        </script>
     </body>
 </html>
