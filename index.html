@@ -2,7 +2,7 @@
 <html lang="ja">
     <head>
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
         <title>【なぞって簡単】ポケモン図鑑コンプ率チェッカー | 登録不要・スマホで使える無料の図鑑埋めサポートツール</title>
         <meta name="description" content="色違い・姿違い・メスのすがた・地方図鑑・Pokémon GO・メガシンカ・キョダイマックス対応の捕獲管理チェッカー。PCでもスマホでも、なぞるだけで簡単一括チェック。">
         <script async src="https://www.googletagmanager.com/gtag/js?id=G-E9Z24ZP83E"></script>
@@ -832,7 +832,7 @@
                 margin: 30px 0 0;
             }
 
-            /* 画面下部追従広告エリア（バナー幅に合わせて中央にコンパクト配置） */
+            /* 画面下部追従広告エリア */
             .ad-down {
                 position: fixed;
                 bottom: 0;
@@ -841,18 +841,19 @@
                 margin: 0 auto;
                 width: fit-content;
                 max-width: 100%;
-                box-sizing: border-box; /* ★追加 */
+                box-sizing: border-box;
                 padding: 0;
                 background: transparent;
                 z-index: 99999;
                 text-align: center;
-                transform: translate3d(0, 0, 0);
+                /* transform: translate3d(0, 0, 0); ← アドレスバー伸縮時にズレる原因になるため削除 */
                 pointer-events: none;
                 transition: opacity 0.15s ease;
             }
 
+            /* 広告が読み込まれたときだけ黒帯を出す */
             .ad-down.is-loaded {
-                padding: 6px 0 calc(6px + env(safe-area-inset-bottom)); /* ★スマホでは左右余白0にして320pxを確実に収める */
+                padding: 6px 0 2px; /* 下の余白を極小にする（完全にゼロにしたい場合は 0 でもOK） */
                 background: rgba(0, 0, 0, 0.75);
                 border-radius: 10px 10px 0 0;
                 pointer-events: auto;
@@ -860,8 +861,14 @@
 
             @media screen and (min-width: 768px) {
                 .ad-down.is-loaded {
-                    padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); /* ★PCだけ左右にゆとりを持たせる */
+                    padding: 6px 12px;
                 }
+            }
+
+            /* 広告内のiframeや画像の下にできる数pxの隙間を防ぐ */
+            #ad-down-slot iframe,
+            #ad-down-slot img {
+                display: block;
             }
 
             /* 【追加】なぞり操作中はすべての広告のクリック・iframe干渉を無効化 */
@@ -901,6 +908,25 @@
 
             /* 広告が読み込まれたときだけ閉じるボタンを表示 */
             .ad-down.is-loaded .ad-down-close {
+                display: block;
+            }
+
+            /* iOS Safariで追従広告の下から後ろのポケモンが透けるのを防ぐ帯 */
+            .ad-down-bg-fix {
+                display: none;
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                width: 100%;
+                height: 4px; /* ★4px以上あるとSafariの下部透過防止が発動する */
+                background-color: #000;
+                mix-blend-mode: lighten; /* ★黒×lightenによりChromeやPCでは完全透明に見える */
+                pointer-events: none;
+                z-index: 99998; /* .ad-down(99999) のすぐ後ろ */
+            }
+
+            /* 追従広告が表示されている間だけ有効化（「× 閉じる」を押したら一緒に消える） */
+            body.has-ad-down .ad-down-bg-fix {
                 display: block;
             }
 
@@ -2928,6 +2954,9 @@
             <button type="button" class="ad-down-close" id="ad-down-close" aria-label="広告を閉じる">× 閉じる</button>
             <div id="ad-down-slot"></div>
         </div>
+
+        <!-- iOS Safari用：広告下の隙間から後ろが透けるのを防ぐ帯 -->
+        <div class="ad-down-bg-fix" aria-hidden="true"></div>
 
         <!-- ページ内で spot.js を1回だけ読み込む -->
         <script async src="https://imp-adedge.i-mobile.co.jp/script/v1/spot.js?20220104"></script>
